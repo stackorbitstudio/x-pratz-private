@@ -1,6 +1,4 @@
-# NEWS SENSOR - Abhi Sirf NEUTRAL, Baad me Asli News Jorenge
+SIGNATURE = "NEWS v2.0 - 05-Dec-2026 - NEUTRAL"
+
 def get_news_signal(coin="BTCUSDT"):
-    try:
-        return "NEUTRAL", 0
-    except:
-        return "NEUTRAL", 0
+    return "NEUTRAL", 0
