@@ -1,7 +1,6 @@
-# VOLUME - Sirf Function
 import requests
-
 BASE = "https://data-api.binance.vision"
+SIGNATURE = "VOLUME v2.0 - 05-Dec-2026 - VISION WALA"
 
 def get_volume(coin="BTCUSDT"):
     try:
@@ -14,6 +13,5 @@ def get_volume(coin="BTCUSDT"):
         avg = sum(vols) / len(vols)
         sig = "HIGH" if last_vol > avg * 1.5 else "NORMAL"
         return last_vol, avg, sig
-    except Exception as e:
-        print(f"Volume me error {coin}: {e}")
+    except:
         return 0, 0, "NORMAL"
