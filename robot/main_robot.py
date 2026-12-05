@@ -1,18 +1,33 @@
-import sys
-sys.path.append('../prediction')
-from brain import predict
-from robot import robot_trade
-from history import save_prediction
+# MAIN ROBOT - X-PRATZ ka Haath
+# Kaam: Brain -> Robot -> History - Ek Coin pe Ek Baar Chalega
+# MODE: PAPER - Asli Order nahi lagayega, sirf Likhega
 
-coin = "BTCUSDT"
-result = predict(coin)
+from prediction.brain import predict
+from robot.robot import robot_trade
+from prediction.history import save_prediction
 
-# Brain -> Robot
-order = robot_trade(result["price"], result["prediction"], result["score"])
+def run_robot(coin="BTCUSDT"):
+    print(f"--- Robot Chal Raha Hai - {coin} ---")
 
-print(f"Coin: {coin} | Price: {result['price']} | Score: {result['score']}")
-print(f"Robot Faisla: {order}")
+    # 1. Brain se Signal
+    p = predict(coin)
+    print(f"Brain: {p['prediction']} | Score: {p['score']} | Price: {p['price']}")
+    print(f"Wajah: {p['wajah']}")
 
-# History me Robot ka Faisla bhi Save
-result["robot_order"] = order
-save_prediction(result)
+    # 2. Robot ka Faisla
+    r = robot_trade(p)
+    print(f"Robot: {r['status']}")
+
+    # 3. History me Save
+    try:
+        save_prediction(p['coin'], p['prediction'], p['price'], p['score'], p['wajah'])
+        print("History me Save ho gaya")
+    except Exception as e:
+        print(f"History me error: {e}")
+
+    return r
+
+if __name__ == "__main__":
+    # Test ke liye - Ek Coin
+    run_robot("BTCUSDT")
+    run_robot("WINUSDT")
