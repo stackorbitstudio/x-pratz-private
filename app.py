@@ -1,40 +1,54 @@
+# X-PRATZ - Final App
+# Ab ye alag Logic nahi chalata, seedha Framework se jura hai:
+# prediction/brain.py -> robot/robot.py -> platform/scanner.py
+
 import streamlit as st
-import requests, json
+from prediction.brain import predict
+from robot.robot import robot_trade
+from platform.scanner import scan_top_5, ALL
+from prediction.history import save_prediction
+
 st.set_page_config(page_title="X-PRATZ", layout="wide")
-st.title("X-PRATZ - Full Trading Robot")
-st.write("Crypto + Gold + Oil | Kam Trade, Pakke Trade | Auto Refresh")
-H={"User-Agent":"Mozilla/5.0"}
-def get_rsi(closes):
-    c=closes[-15:]
-    diffs=[c[i]-c[i-1] for i in range(1,len(c))]
-    g=sum([max(0,d) for d in diffs])/14
-    l=sum([max(0,-d) for d in diffs])/14
-    return 100-(100/(1+g/(l+0.000001)))
-def signal(closes):
-    rsi=get_rsi(closes)
-    up=closes[-1]>closes[-5]
-    down=closes[-1]<closes[-5]
-    if rsi<30 and up: return "BUY", "green", rsi
-    if rsi>70 and down: return "SELL", "blue", rsi
-    return "RUKO", "red", rsi
-st.subheader("Crypto - Binance")
-info=requests.get("https://data-api.binance.vision/api/v3/exchangeInfo").json()
-coins=[s["symbol"] for s in info["symbols"] if s["symbol"].endswith("USDT") and s["status"]=="TRADING"][:100]
-cols=st.columns(5)
-i=0
-for coin in coins:
-    data=requests.get(f"https://data-api.binance.vision/api/v3/klines?symbol={coin}&interval=15m&limit=20").json()
-    closes=[float(x[4]) for x in data] if isinstance(data,list) else [1]*20
-    s,color,rsi=signal(closes)
-    with cols[i%5]:
-        st.markdown(f"**{coin}**<br>{round(closes[-1],4)} | RSI {round(rsi,1)}<br>:{color}[{s}]", unsafe_allow_html=True)
-    i+=1
-st.subheader("Gold / Oil / Metals")
-for sym,name in [("GC=F","GOLD"),("SI=F","SILVER"),("CL=F","CRUDE-OIL"),("BZ=F","BRENT-OIL"),("HG=F","COPPER"),("NG=F","NAT-GAS")]:
-    txt=requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}?interval=15m&range=1d",headers=H).text
-    d=json.loads(txt) if txt.startswith("{") else {"chart":{"result":[]}}
-    closes=d["chart"]["result"][0]["indicators"]["quote"][0]["close"] if d["chart"]["result"] else [1]*20
-    closes=[x for x in closes if x is not None]
-    s,color,rsi=signal(closes)
-    st.write(f"{name}: {round(closes[-1],2)} | RSI {round(rsi,1)} | {s}")
-st.button("Refresh")
+st.title("X-PRATZ")
+st.caption("Predict. Robot. Trade. | By Zaheeruddin | Sirf Personal Use")
+
+# --- TOP 5 SCANNER ---
+st.subheader("🔥 Top 5 Pakke Signals - Platform Scanner")
+top5 = scan_top_5()
+
+if not top5:
+    st.warning("Aaj koi Pakka Signal nahi - Sab RUKO / WAIT - Score 70+ koi nahi")
+else:
+    for t in top5:
+        r = robot_trade(t)
+        st.success(f"{t['coin']} | {t['prediction']} | Score: {t['score']} | Price: {t['price']} | {r['status']}")
+        # History me save
+        try:
+            save_prediction(t['coin'], t['prediction'], t['price'], t['score'], t['wajah'])
+        except:
+            pass
+
+st.divider()
+
+# --- POORA PLATFORM ---
+st.subheader("📊 Poora Platform - Sab Coins")
+for coin in ALL:
+    try:
+        p = predict(coin)
+        r = robot_trade(p)
+        col1, col2, col3, col4 = st.columns(4)
+        col1.write(f"**{coin}**")
+        col2.write(f"Price: {p['price']}")
+        col3.write(f"Score: {p['score']} | {p['prediction']}")
+        if r['action'] == "RUKO":
+            col4.warning("RUKO")
+        elif r['action'] == "BUY":
+            col4.success("BUY - LONG")
+        else:
+            col4.error("SELL - SHORT")
+        st.caption(f"Wajah: {p['wajah']}")
+        st.divider()
+    except Exception as e:
+        st.error(f"{coin} me error: {e}")
+
+st.caption("Rules Locked: Entry 70+ | TP 10 | SL 5 | Kam Trade, Pakke Trade")
