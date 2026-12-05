@@ -1,31 +1,62 @@
-# SCANNER - X-PRATZ ka Platform Scanner
-# Kaam: Poore Platform se sirf Top 5 Pakke Coins nikalna
-# LOCKED RULE: Score 70+ wale hi Top 5 me aayenge
+# SCANNER - X-PRATZ ka Asli Platform Scanner
+# Colab wale Logic pe - Poora Binance + Metals
+# LOCKED RULE: Score 70+ hi BUY / SELL, baaki RUKO
 
+import requests
 from prediction.brain import predict
 
-ALL = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XAUUSDT", "EURUSDT", "GBPUSDT"]
+# Metals jo Binance pe USDT me hain + Yahoo wale alag se App me dikhenge
+METALS = ["XAUUSDT", "XAGUSDT"]
 
-def scan_top_5():
+def get_all_usdt_symbols():
+    """Binance se saare USDT Pairs khud lega - Haath se likhne ki zaroorat nahi"""
+    try:
+        url = "https://api.binance.com/api/v3/exchangeInfo"
+        data = requests.get(url, timeout=10).json()
+        symbols = []
+        for s in data["symbols"]:
+            sym = s["symbol"]
+            # Sirf Spot USDT, Leveraged / UP / DOWN / BULL / BEAR nahi
+            if sym.endswith("USDT") and s["status"] == "TRADING":
+                if "UPUSDT" not in sym and "DOWNUSDT" not in sym and "BULL" not in sym and "BEAR" not in sym:
+                    symbols.append(sym)
+        # Metals pehle
+        for m in METALS:
+            if m not in symbols:
+                symbols.append(m)
+        return sorted(symbols)
+    except Exception as e:
+        print(f"Symbol list me error: {e}")
+        # Backup - Agar Binance list na aaye to
+        return ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XAUUSDT", "XAGUSDT", "WINUSDT"]
+
+def scan_all():
+    """Poora Platform scan karega - Har Coin pe Brain chalayega"""
     results = []
-    for coin in ALL:
+    all_coins = get_all_usdt_symbols()
+    print(f"Total Coins Scan ho rahe hain: {len(all_coins)}")
+
+    for coin in all_coins:
         try:
             p = predict(coin)
-            # Sirf 70+ Score wale - Kam Trade, Pakke Trade
-            if p.get("score", 0) >= 70:
-                results.append(p)
+            results.append(p)
         except Exception as e:
             print(f"{coin} me error: {e}")
             continue
+    return results
 
-    # Score ke hisaab se sabse upar wale pehle
-    results.sort(key=lambda x: x.get("score", 0), reverse=True)
-    return results[:5]
+def scan_top_5():
+    """Sirf Top 5 Pakke Signals - Score 70+ wale"""
+    all_res = scan_all()
+    top = [r for r in all_res if r.get("score", 0) >= 70]
+    top.sort(key=lambda x: x.get("score", 0), reverse=True)
+    return top[:5]
 
 if __name__ == "__main__":
+    # Test ke liye
     top = scan_top_5()
     if not top:
         print("Aaj koi Pakka Signal nahi - Sab RUKO")
     else:
         for t in top:
-            print(t["coin"], "|", t["prediction"], "| Score:", t["score"], "| Price:", t["price"])
+            print(t["coin"], "|", t["prediction"], "| Score:", t["score"], "| Price:", t["price"], "|", t["wajah"])
