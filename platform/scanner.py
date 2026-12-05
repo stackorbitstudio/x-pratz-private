@@ -1,8 +1,7 @@
-# SCANNER - Poora Binance
 import requests
 from prediction.brain import predict
-
 BASE = "https://data-api.binance.vision"
+SIGNATURE = "SCANNER v2.0 - 05-Dec-2026 - 536 COINS"
 METALS = ["XAUUSDT", "XAGUSDT"]
 
 def get_all_usdt_symbols():
@@ -19,20 +18,15 @@ def get_all_usdt_symbols():
             if m not in symbols:
                 symbols.append(m)
         return sorted(symbols)
-    except Exception as e:
-        print(f"Symbol list me error: {e}")
+    except:
         return ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XAUUSDT", "XAGUSDT", "WINUSDT"]
 
 def scan_all():
     results = []
-    all_coins = get_all_usdt_symbols()
-    print(f"Total Coins Scan ho rahe hain: {len(all_coins)}")
-    for coin in all_coins:
+    for coin in get_all_usdt_symbols():
         try:
-            p = predict(coin)
-            results.append(p)
-        except Exception as e:
-            print(f"{coin} me error: {e}")
+            results.append(predict(coin))
+        except:
             continue
     return results
 
