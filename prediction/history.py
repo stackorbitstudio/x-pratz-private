@@ -1,21 +1,14 @@
-import json, datetime
+import os, csv
+from datetime import datetime
+SIGNATURE = "HISTORY v2.0 - 05-Dec-2026 - OK"
 
-def save_prediction(data):
-    record = {
-        "time": str(datetime.datetime.now())[:19],
-        "coin": data["coin"],
-        "price": data["price"],
-        "prediction": data["prediction"],
-        "score": data["score"],
-        "wajah": data["wajah"],
-        "result": "PENDING" # Baad me Sahi / Ghalat hoga
-    }
+def save_prediction(coin, prediction, price, score, wajah):
     try:
-        old = json.load(open("history.json"))
-    except: old = []
-    old.append(record)
-    json.dump(old, open("history.json","w"), indent=2)
-    print("History me Save ho gaya!")
-
-# Test
-save_prediction({"coin":"BTCUSDT","price":90000,"prediction":"UPAR","score":70,"wajah":["RSI Thanda hai"]})
+        file_exists = os.path.exists("history.csv")
+        with open("history.csv", "a", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            if not file_exists:
+                w.writerow(["Date", "Coin", "Prediction", "Price", "Score", "Wajah"])
+            w.writerow([datetime.now().strftime("%d-%m-%Y %H:%M"), coin, prediction, price, score, wajah])
+    except:
+        pass
