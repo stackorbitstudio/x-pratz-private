@@ -1,25 +1,34 @@
-# X-PRATZ - Final App - Full Platform Se Jura Hua
-# Flow: Scanner (Poora Binance) -> Brain -> Robot -> History
-
+# X-PRATZ - Final App - Sahi Wala
 import streamlit as st
 import pandas as pd
+import importlib.util, pathlib
+
 from prediction.brain import predict
 from robot.robot import robot_trade
-from platform.scanner import scan_all, scan_top_5
-from prediction.history import save_prediction
+
+# --- FIX 1: Scanner ko Seedha File se uthayenge, platform naam se nahi ---
+_spec = importlib.util.spec_from_file_location("my_scanner", pathlib.Path(__file__).parent / "platform" / "scanner.py")
+_my_scanner = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_my_scanner)
+scan_all = _my_scanner.scan_all
+scan_top_5 = _my_scanner.scan_top_5
+
+# --- FIX 2: History na chale to App na gire ---
+try:
+    from prediction.history import save_prediction
+except:
+    def save_prediction(*a, **k):
+        pass
 
 st.set_page_config(page_title="X-PRATZ", layout="wide")
 st.title("X-PRATZ")
 st.caption("Predict. Robot. Trade. | By Zaheeruddin | Sirf Personal Use")
-
 st.info("Poora Binance Scan ho raha hai - 2-3 Minute lag sakte hain, ye Normal hai (Colab jaisa)")
 
-# Button taake har baar khud na chale
 if st.button("🔄 FULL SCAN KARO"):
     with st.spinner("Poora Binance + Gold / Silver Scan ho raha hai..."):
         all_results = scan_all()
 
-        # --- TOP 5 ---
         st.subheader("🔥 Top 5 Pakke Signals - Score 70+")
         top = [r for r in all_results if r.get("score", 0) >= 70]
         top = sorted(top, key=lambda x: x.get("score", 0), reverse=True)[:5]
@@ -36,8 +45,6 @@ if st.button("🔄 FULL SCAN KARO"):
                     pass
 
         st.divider()
-
-        # --- POORI LIST - Colab Jaisi Table ---
         st.subheader(f"📊 Poora Platform - Total {len(all_results)} Coins")
         rows = []
         for p in all_results:
@@ -50,11 +57,8 @@ if st.button("🔄 FULL SCAN KARO"):
                 "Robot": r['action'],
                 "Wajah": p['wajah']
             })
-
         df = pd.DataFrame(rows)
-        # BUY wale upar, phir SELL, phir RUKO
         st.dataframe(df, use_container_width=True, height=600)
-
         st.caption("Rules Locked: Entry 70+ | TP 10 | SL 5 | Kam Trade, Pakke Trade | RSI < 30 = BUY, RSI > 70 = SELL")
 else:
     st.write("Upar wala Button dabao taake Full Scan shuru ho.")
