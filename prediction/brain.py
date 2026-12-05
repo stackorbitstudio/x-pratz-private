@@ -33,6 +33,5 @@ def predict(coin="BTCUSDT"):
         pred = "SELL"
     else:
         pred = "RUKO"
-        score = 50 if score < 70 else score
 
     return {"coin": coin, "price": price, "prediction": pred, "score": score, "wajah": " | ".join(wajah)}
