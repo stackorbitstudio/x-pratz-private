@@ -1,13 +1,14 @@
 import requests
 from prediction.brain import predict
+from concurrent.futures import ThreadPoolExecutor
 BASE = "https://data-api.binance.vision"
-SIGNATURE = "SCANNER v2.0 - 05-Dec-2026 - 536 COINS"
+SIGNATURE = "SCANNER v3.0 - 06-Dec-2026 - TEZ WALA - 20 EK SAATH"
 METALS = ["XAUUSDT", "XAGUSDT"]
 
 def get_all_usdt_symbols():
     try:
         url = f"{BASE}/api/v3/exchangeInfo"
-        data = requests.get(url, timeout=10).json()
+        data = requests.get(url, timeout=15).json()
         symbols = []
         for s in data["symbols"]:
             sym = s["symbol"]
@@ -22,12 +23,9 @@ def get_all_usdt_symbols():
         return ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XAUUSDT", "XAGUSDT", "WINUSDT"]
 
 def scan_all():
-    results = []
-    for coin in get_all_usdt_symbols():
-        try:
-            results.append(predict(coin))
-        except:
-            continue
+    all_coins = get_all_usdt_symbols()
+    with ThreadPoolExecutor(max_workers=20) as ex:
+        results = list(ex.map(predict, all_coins))
     return results
 
 def scan_top_5():
