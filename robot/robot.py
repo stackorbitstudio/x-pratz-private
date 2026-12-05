@@ -1,4 +1,5 @@
-# ROBOT - Sirf Faisla, Neeche koi Test nahi
+SIGNATURE = "ROBOT v2.0 - 05-Dec-2026 - OK"
+
 def robot_trade(prediction):
     score = prediction.get("score", 0)
     pred = prediction.get("prediction", "RUKO")
