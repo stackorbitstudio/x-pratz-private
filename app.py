@@ -33,7 +33,6 @@ for path, name in files:
 
 st.divider()
 
-# --- DEMO SETTINGS - Secrets se Key aayegi, Code me nahi ---
 st.subheader("🔑 DEMO ACCOUNT - Testnet")
 st.info("Testnet ki Key Streamlit Secrets me dalo. GitHub me Key kabhi mat likhna. Jab tak Key nahi, App sirf Signal dikhayegi, Trade nahi lagayegi.")
 try:
@@ -74,7 +73,12 @@ st.subheader("STEP 1: Top 5 Dhoondo")
 if st.button("🔄 FULL SCAN KARO - Top 5 Dhoondo"):
     with st.spinner("Top 5 dhoond raha hun... 1-2 Min"):
         all_results = scan_all()
-        top = [r for r in all_results if r.get("score", 0) >= 70]
+        # FIX - Jo Coin Adhura hai usko nikal do, App mat girao
+        clean = []
+        for r in all_results:
+            if isinstance(r, dict) and r.get("coin") and r.get("price") is not None:
+                clean.append(r)
+        top = [r for r in clean if r.get("score", 0) >= 70]
         top = sorted(top, key=lambda x: x.get("score", 0), reverse=True)[:5]
         st.session_state["top5"] = top
         if not top:
@@ -82,28 +86,29 @@ if st.button("🔄 FULL SCAN KARO - Top 5 Dhoondo"):
         else:
             for t in top:
                 r = robot_trade(t)
-                st.success(f"{t['coin']} | {t['prediction']} | Score: {t['score']} | Price: {t['price']} | TP: {r['tp']} | SL: {r['sl']} | {r['status']}")
+                # FIX - .get use kiya, ab KeyError nahi aayega
+                st.success(f"{t.get('coin')} | {t.get('prediction')} | Score: {t.get('score')} | Price: {t.get('price')} | TP: {r.get('tp')} | SL: {r.get('sl')} | {r.get('status')}")
 
 if "top5" in st.session_state and st.session_state["top5"]:
     st.divider()
     st.subheader("STEP 2: 🔴 LIVE MONITOR + TP/SL + DEMO TRADE")
-    top_coins = [t["coin"] for t in st.session_state["top5"]]
+    top_coins = [t.get("coin") for t in st.session_state["top5"] if t.get("coin")]
     live = get_live_prices(top_coins)
     for t in st.session_state["top5"]:
-        coin = t["coin"]
-        live_price = live.get(coin, t["price"])
+        coin = t.get("coin", "?")
+        live_price = live.get(coin, t.get("price"))
         r = robot_trade(t)
-        st.info(f"🔴 LIVE {coin} | {t['prediction']} | Scan: {t['price']} | LIVE: {live_price} | TP: {r['tp']} | SL: {r['sl']} | Robot: {r['action']}")
-        if r["action"] in ["BUY", "SELL"] and DEMO_MODE and API_KEY:
-            if st.button(f"🧪 DEMO TRADE LAGAO - {coin} {r['action']}", key=f"trade_{coin}"):
-                side = "BUY" if r["action"] == "BUY" else "SELL"
+        st.info(f"🔴 LIVE {coin} | {t.get('prediction')} | Scan: {t.get('price')} | LIVE: {live_price} | TP: {r.get('tp')} | SL: {r.get('sl')} | Robot: {r.get('action')}")
+        if r.get("action") in ["BUY", "SELL"] and DEMO_MODE and API_KEY:
+            if st.button(f"🧪 DEMO TRADE LAGAO - {coin} {r.get('action')}", key=f"trade_{coin}"):
+                side = "BUY" if r.get("action") == "BUY" else "SELL"
                 res = place_demo_order(API_KEY, API_SECRET, coin, side, QTY)
-                if res["ok"]:
-                    st.success(res["msg"])
-                    st.write(f"TP Yad Rakho: {r['tp']} | SL Yad Rakho: {r['sl']}")
+                if res.get("ok"):
+                    st.success(res.get("msg"))
+                    st.write(f"TP Yad Rakho: {r.get('tp')} | SL Yad Rakho: {r.get('sl')}")
                 else:
-                    st.error(res["msg"])
-        elif r["action"] in ["BUY", "SELL"] and not API_KEY:
-            st.write(f"Demo Trade ke liye pehle Testnet Key dalo. TP: {r['tp']} | SL: {r['sl']}")
+                    st.error(res.get("msg"))
+        elif r.get("action") in ["BUY", "SELL"] and not API_KEY:
+            st.write(f"Demo Trade ke liye pehle Testnet Key dalo. TP: {r.get('tp')} | SL: {r.get('sl')}")
     if st.button("🔄 LIVE REFRESH KARO"):
         st.rerun()
